@@ -20,10 +20,10 @@
 ## 3. Deliverables & Checksums
 | Artifact | Size | SHA-256 |
 |---|---|---|
-| `Image` | 44,570,620 bytes (42.51 MiB) | `159537cfc84f0fa1318804f140f45ca15b851b749351bd41ba65e2147e64140f` | `370aef2a7139fbbf70f85c56937d876a53f4cd74410513f078ceec1460562a8e` | `5c734dc2c55d02f4d9eca3576222814918a0a07b758cbe15c2d15e350fc56619` |
-| `Image.gz` | 17,011,592 bytes (16.22 MiB) | `cc16ae53659b0eaacd38eb56aa293f7a77ff77165a63700d0b8dddd244ecb14f` | `8a02619b92c3d73c5600aba279a23f9a76eb76bfa3b4f80d1e754c85e1a92ab4` | `f8db4536ef8847683f4436da7e14fb95b66762be736b9e0f677c712e47e95b5b` |
-| `AK3_GT2Pro_COS17_5.10.236_WildCustom_KSUN_SuSFS.zip` | 20,682,426 bytes (19.72 MiB) | `c801cc591a568a123cb4f6d88c67210a47e05d8ed878675cf9136c84a8377c53` | `7edaeb730785421aabde84113cfde36971a44025934a3c6bcf9dce69f87cdfc1` | `405e048b03eaef6622eb436e47dfd6140b4187f320eb8b62a1239e6cdf1b06a9` |
-| `boot_wild_custom.img` | 201,326,592 bytes (192.00 MiB, AVB-verified) | `0c07f4e06c184ac9d8d05cc77ab1a639fb34dde79881dc0b71d1823ee85f0121` | `05134fe11d0efce0244c8b8e82c6cdfb50b132672f22f40983f568e9bcafda05` | `6efea4c9418543c62a6f6909e67769155ca1316a842a91c47f7b175b3d274c36` |
+| `Image` | 44,570,620 bytes (42.51 MiB) | `8c58c77f73e1a1076ebe15a39a75d1f9f4351b4d9c9986dc0a1306d21aebd10a` | `159537cfc84f0fa1318804f140f45ca15b851b749351bd41ba65e2147e64140f` | `370aef2a7139fbbf70f85c56937d876a53f4cd74410513f078ceec1460562a8e` | `5c734dc2c55d02f4d9eca3576222814918a0a07b758cbe15c2d15e350fc56619` |
+| `Image.gz` | 17,011,562 bytes (16.22 MiB) | `51868a88621b42ab8ba10ed01890a8c0400ecbc2c6a06c34b8dc700a58a9c6ec` | `cc16ae53659b0eaacd38eb56aa293f7a77ff77165a63700d0b8dddd244ecb14f` | `8a02619b92c3d73c5600aba279a23f9a76eb76bfa3b4f80d1e754c85e1a92ab4` | `f8db4536ef8847683f4436da7e14fb95b66762be736b9e0f677c712e47e95b5b` |
+| `AK3_GT2Pro_COS17_5.10.236_WildCustom_KSUN_SuSFS.zip` | 20,682,625 bytes (19.72 MiB) | `c94bd85758e4022a6f341627b91644a02a3712d9843f31dc76e68a3abe86b716` | `c801cc591a568a123cb4f6d88c67210a47e05d8ed878675cf9136c84a8377c53` | `7edaeb730785421aabde84113cfde36971a44025934a3c6bcf9dce69f87cdfc1` | `405e048b03eaef6622eb436e47dfd6140b4187f320eb8b62a1239e6cdf1b06a9` |
+| `boot_wild_custom.img` | 201,326,592 bytes (192.00 MiB, AVB-verified) | `db140b47af876427ac9fe8238cbd4f66800e41ba93c73702e9a6b6e36565c4ad` | `0c07f4e06c184ac9d8d05cc77ab1a639fb34dde79881dc0b71d1823ee85f0121` | `05134fe11d0efce0244c8b8e82c6cdfb50b132672f22f40983f568e9bcafda05` | `6efea4c9418543c62a6f6909e67769155ca1316a842a91c47f7b175b3d274c36` |
 
 - **`boot_wild_custom.img` Integrity:** Repacked from a workspace copy of `/run/media/eslam/linux/rom/work/out/images/boot.img` using `magiskboot`. Preserves Boot Header v4, `KERNEL_FMT=gzip`, `RAMDISK_FMT=lz4_legacy`, `RAMDISK_SZ=2092663`, `OS_VERSION=12.0.0`, `OS_PATCH_LEVEL=2026-06`, `PAGESIZE=4096`, and exact 192 MiB partition image size. Original `work/out/images/boot.img` was never modified.
 

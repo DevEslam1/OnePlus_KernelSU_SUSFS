@@ -37,6 +37,7 @@ The maintainers and upstream developers are **not responsible** for bricked devi
   - **BBRv3 + FQ (`fq`)** compiled and enabled as **boot-time defaults** (`CONFIG_DEFAULT_TCP_CONG="bbr3"`, `CONFIG_DEFAULT_NET_SCH="fq"`), plus **CAKE / PIE / FQ_PIE**
   - **Samsung SSG Multi-Queue I/O Scheduler (`ssg`)** + cgroup support backported from `SM-S908B` (`gt2pro_cos17/patches/ssg.patch`)
   - **`CONFIG_HZ_100=y`** + **`CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y`** + **`CONFIG_PCIEASPM_DEFAULT=y`** for idle battery efficiency without wake-latency or signal penalties
+  - **Android 16 / ColorOS 17 `CLOSE_RANGE_CLOEXEC` Backport:** Backported `CLOSE_RANGE_CLOEXEC` (`gt2pro_cos17/patches/close_range_cloexec.patch`) for Android 16 `bionic` `posix_spawn(..., POSIX_SPAWN_CLOEXEC_DEFAULT)` — fixes Wi-Fi Hotspot (`netd` → `dnsmasq`) and every Android 16 service spawning with `CLOEXEC_DEFAULT`
   - **Clean Wakelocks:** Removed the global 500 ms `/sys/power/wake_lock` timeout patch so genuine audio/download/sync wakelocks stay intact
   - **ColorOS 17-Safe Vendor Module Debloat (`29` modules):** Blocks conflicting LKM `kernelsu`, `oplus_network*_tuning`, `oplus_security_guard*`, and QCOM CoreSight/STM debug overhead while keeping `oplus_vip_task`, `oplus_data_module`, `oplus_network_linkpower_module`, `oplus_score`, and `oplus_qr_scan`
 - **Additional Features:** `NTSync`, `Droidspaces` namespaces (`USER_NS`, `PID_NS`, `SYSVIPC`, `POSIX_MQUEUE`, `MACVLAN`), `TMPFS_XATTR` / `POSIX_ACL`, `IP6_NF_NAT` / `MASQUERADE` (visible in `/proc/config.gz`), `TTL`/`HL` target, `IP_SET`, and Unicode bypass fix
@@ -50,8 +51,8 @@ Download flashable builds from **[GitHub Releases](https://github.com/DevEslam1/
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
-| `AK3_GT2Pro_COS17_5.10.236_WildCustom_KSUN_SuSFS.zip` | `19.72 MiB` (`20,682,426` bytes) | `c801cc591a568a123cb4f6d88c67210a47e05d8ed878675cf9136c84a8377c53` |
-| `boot_wild_custom.img` (192 MiB AVB-verified) | `192.00 MiB` (`201,326,592` bytes) | `0c07f4e06c184ac9d8d05cc77ab1a639fb34dde79881dc0b71d1823ee85f0121` |
+| `AK3_GT2Pro_COS17_5.10.236_WildCustom_KSUN_SuSFS.zip` | `19.72 MiB` (`20,682,625` bytes) | `c94bd85758e4022a6f341627b91644a02a3712d9843f31dc76e68a3abe86b716` |
+| `boot_wild_custom.img` (192 MiB AVB-verified) | `192.00 MiB` (`201,326,592` bytes) | `db140b47af876427ac9fe8238cbd4f66800e41ba93c73702e9a6b6e36565c4ad` |
 
 ---
 

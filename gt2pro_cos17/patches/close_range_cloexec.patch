@@ -1,0 +1,83 @@
+--- a/include/uapi/linux/close_range.h
++++ b/include/uapi/linux/close_range.h
+@@ -5,6 +5,8 @@
+ /* Unshare the file descriptor table before closing file descriptors. */
+ #define CLOSE_RANGE_UNSHARE	(1U << 1)
+ 
++/* Set the FD_CLOEXEC bit instead of closing the file descriptor. */
++#define CLOSE_RANGE_CLOEXEC	(1U << 2)
+ 
+ #endif /* _UAPI_LINUX_CLOSE_RANGE_H */
+ 
+--- a/fs/file.c
++++ b/fs/file.c
+@@ -703,6 +703,20 @@
+ }
+ EXPORT_SYMBOL(__close_fd); /* for ksys_close() */
+ 
++static inline void __range_cloexec(struct files_struct *cur_fds,
++				   unsigned int fd, unsigned int max_fd)
++{
++	struct fdtable *fdt;
++
++	/* make sure we're using the correct maximum value */
++	spin_lock(&cur_fds->file_lock);
++	fdt = files_fdtable(cur_fds);
++	max_fd = min(max_fd, fdt->max_fds - 1);
++	if (fd <= max_fd)
++		bitmap_set(fdt->close_on_exec, fd, max_fd - fd + 1);
++	spin_unlock(&cur_fds->file_lock);
++}
++
+ /**
+  * __close_range() - Close all file descriptors in a given range.
+  *
+@@ -718,7 +732,7 @@
+ 	struct task_struct *me = current;
+ 	struct files_struct *cur_fds = me->files, *fds = NULL;
+ 
+-	if (flags & ~CLOSE_RANGE_UNSHARE)
++	if (flags & ~(CLOSE_RANGE_UNSHARE | CLOSE_RANGE_CLOEXEC))
+ 		return -EINVAL;
+ 
+ 	if (fd > max_fd)
+@@ -740,7 +754,7 @@
+ 		 * we're closing everything so only copy all file descriptors
+ 		 * beneath the lowest file descriptor.
+ 		 */
+-		if (max_fd >= cur_max)
++		if (max_fd >= cur_max && !(flags & CLOSE_RANGE_CLOEXEC))
+ 			max_unshare_fds = fd;
+ 
+ 		ret = unshare_fd(CLONE_FILES, max_unshare_fds, &fds);
+@@ -755,16 +769,20 @@
+ 			swap(cur_fds, fds);
+ 	}
+ 
+-	max_fd = min(max_fd, cur_max);
+-	while (fd <= max_fd) {
+-		struct file *file;
+-
+-		file = pick_file(cur_fds, fd++);
+-		if (!file)
+-			continue;
+-
+-		filp_close(file, cur_fds);
+-		cond_resched();
++	if (flags & CLOSE_RANGE_CLOEXEC) {
++		__range_cloexec(cur_fds, fd, max_fd);
++	} else {
++		max_fd = min(max_fd, cur_max);
++		while (fd <= max_fd) {
++			struct file *file;
++
++			file = pick_file(cur_fds, fd++);
++			if (!file)
++				continue;
++
++			filp_close(file, cur_fds);
++			cond_resched();
++		}
+ 	}
+ 
+ 	if (fds) {
