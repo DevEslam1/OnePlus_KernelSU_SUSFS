@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BASE=/run/media/eslam/linux/rom/kernels/wild-510
+TOOLS="$BASE/tools"
+SRC="$BASE/src"
+KERNEL_PLATFORM_FOLDER="$SRC/kernel_platform"
+COMMON_KERNEL_FOLDER="$KERNEL_PLATFORM_FOLDER/common"
+CLANG_BIN="$KERNEL_PLATFORM_FOLDER/prebuilts-master/clang/host/linux-x86/clang-r416183c/bin"
+KBT_BIN="$KERNEL_PLATFORM_FOLDER/prebuilts/kernel-build-tools/linux-x86/bin"
+
+export PATH="$CLANG_BIN:$KBT_BIN:$TOOLS/sysroot/usr/bin:$PATH"
+export LD_LIBRARY_PATH="$TOOLS/sysroot/usr/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
+export PKG_CONFIG_PATH="$TOOLS/sysroot/usr/lib/x86_64-linux-gnu/pkgconfig"
+export BISON_PKGDATADIR="$TOOLS/sysroot/usr/share/bison"
+export M4="$TOOLS/sysroot/usr/bin/m4"
+export PYTHONWARNINGS="ignore:invalid escape sequence"
+
+echo "=== Compiler Check ==="
+which clang make flex bison pahole
+clang --version | head -n 2
+
+cd "$COMMON_KERNEL_FOLDER"
+: > "$COMMON_KERNEL_FOLDER/.scmversion"
+
+WORKSPACE="$BASE"
+MAP="-fdebug-prefix-map=${WORKSPACE}=."
+MPMAP="-fmacro-prefix-map=${WORKSPACE}=."
+FPMAP="-ffile-prefix-map=${WORKSPACE}=."
+
+export KCFLAGS="$MAP $MPMAP $FPMAP -no-canonical-prefixes -fdiagnostics-color=never -Qunused-arguments -Wno-unused-command-line-argument -D__ANDROID_COMMON_KERNEL__ -Wno-error -pipe -O2"
+export KCPPFLAGS="$MAP $MPMAP $FPMAP -DCONFIG_OPTIMIZE_INLINING"
+
+export LLVM=1 LLVM_IAS=1
+export ARCH=arm64 SUBARCH=arm64
+export CROSS_COMPILE=aarch64-linux-gnu-
+export PAHOLE="$KBT_BIN/pahole"
+export LD=ld.lld HOSTLD=ld.lld AR=llvm-ar NM=llvm-nm
+export OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip
+export CC=clang CXX=clang++
+export HOSTCC=clang HOSTCXX=clang++
+
+# Host compilation/linking flags using portable sysroot (zero host package installs)
+GCC_DIR=$(ls -d "$TOOLS/sysroot/usr/lib/gcc/x86_64-linux-gnu/"* | sort -V | tail -n1)
+export HOSTCFLAGS="-I$TOOLS/sysroot/usr/include -I$TOOLS/sysroot/usr/include/x86_64-linux-gnu"
+export HOSTLDFLAGS="-L$TOOLS/sysroot/usr/lib/x86_64-linux-gnu -L$GCC_DIR -B$GCC_DIR -Wl,-rpath,$TOOLS/sysroot/usr/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu"
+# Wrap HOSTCC so clang always finds crtbegin/crtend/libgcc from portable sysroot
+cat > "$BASE/hostcc-wrapper" <<EOF
+#!/usr/bin/env bash
+exec "$CLANG_BIN/clang" -Qunused-arguments --gcc-toolchain="$TOOLS/sysroot/usr" -I"$TOOLS/sysroot/usr/include" -I"$TOOLS/sysroot/usr/include/x86_64-linux-gnu" -L"$TOOLS/sysroot/usr/lib/x86_64-linux-gnu" -L"$GCC_DIR" -B"$GCC_DIR" -Wl,-rpath,/usr/lib/x86_64-linux-gnu "\$@"
+EOF
+chmod +x "$BASE/hostcc-wrapper"
+export HOSTCC="$BASE/hostcc-wrapper"
+
+cat > "$COMMON_KERNEL_FOLDER/ld-wrapper" <<EOF
+#!/usr/bin/env bash
+exec "$CLANG_BIN/ld.lld" "\$@" --thinlto-jobs=$(nproc --all)
+EOF
+chmod +x "$COMMON_KERNEL_FOLDER/ld-wrapper"
+
+export KBUILD_BUILD_USER="OnePlus"
+export KBUILD_BUILD_HOST="ubuntu-build"
+export KBUILD_BUILD_VERSION=1
+export KBUILD_BUILD_TIMESTAMP="$(date -u)"
+
+OUT="$COMMON_KERNEL_FOLDER/out"
+mkdir -p "$OUT"
+
+echo "=== [1/3] Generating gki_defconfig ==="
+make HOSTCC="$HOSTCC" LD="$COMMON_KERNEL_FOLDER/ld-wrapper" HOSTLD=ld.lld O="$OUT" gki_defconfig
+
+# Localversion & ThinLTO matching port + WildKernels
+scripts/config --file "$OUT/.config" --set-str LOCALVERSION "-android12-WildCustom"
+scripts/config --file "$OUT/.config" -d LOCALVERSION_AUTO || true
+sed -i 's/scm_version="$(scm_version --short)"/scm_version=""/' scripts/setlocalversion
+
+scripts/config --file "$OUT/.config" -e CC_OPTIMIZE_FOR_PERFORMANCE -d CC_OPTIMIZE_FOR_PERFORMANCE_O3
+scripts/config --file "$OUT/.config" -e LTO_CLANG -d LTO_CLANG_NONE -e LTO_CLANG_THIN -d LTO_CLANG_FULL
+
+# Explicitly enforce all preserved ColorOS 17 port advantages + BBRv3 & FQ defaults + quiet SuSFS
+scripts/config --file "$OUT/.config" -d KSU_SUSFS_ENABLE_LOG
+scripts/config --file "$OUT/.config" -e TCP_CONG_ADVANCED -e TCP_CONG_BBR -e TCP_CONG_BBR3 -d DEFAULT_CUBIC -e DEFAULT_BBR3 --set-str DEFAULT_TCP_CONG "bbr3"
+scripts/config --file "$OUT/.config" -e NET_SCH_FQ -e NET_SCH_DEFAULT -d DEFAULT_PFIFO_FAST -e DEFAULT_FQ --set-str DEFAULT_NET_SCH "fq"
+scripts/config --file "$OUT/.config" -e IP6_NF_NAT -e IP6_NF_TARGET_MASQUERADE
+scripts/config --file "$OUT/.config" -e MQ_IOSCHED_SSG -e MQ_IOSCHED_SSG_CGROUP
+scripts/config --file "$OUT/.config" -e WQ_POWER_EFFICIENT_DEFAULT
+scripts/config --file "$OUT/.config" -e HZ_100 -d HZ_250
+scripts/config --file "$OUT/.config" --set-str LSM "landlock,lockdown,yama,loadpin,safesetid,integrity,selinux,baseband_guard,smack,tomoyo,apparmor,bpf"
+
+make HOSTCC="$HOSTCC" LD="$COMMON_KERNEL_FOLDER/ld-wrapper" HOSTLD=ld.lld O="$OUT" olddefconfig
+
+echo "=== [2/3] Verifying Key .config Settings ==="
+grep -E '^(CONFIG_(KSU|KSU_SUSFS|BBG|NTSYNC|TCP_CONG_BBR|TCP_CONG_BBR3|DEFAULT_BBR3|DEFAULT_TCP_CONG|NET_SCH_DEFAULT|DEFAULT_FQ|DEFAULT_NET_SCH|NET_SCH_CAKE|NET_SCH_PIE|TMPFS_XATTR|TMPFS_POSIX_ACL|IP_NF_TARGET_TTL|IP6_NF_TARGET_HL|IP6_NF_NAT|MQ_IOSCHED_SSG|MQ_IOSCHED_SSG_CGROUP|WQ_POWER_EFFICIENT_DEFAULT|HZ_100|HZ_250|HZ|LSM|LTO_CLANG_THIN|DEBLOAT_VENDOR_MODULES|LOCALVERSION|MODVERSIONS|MODULE_SIG)=)' "$OUT/.config"
+
+echo "=== [3/3] Building Kernel Image (12 cores, ThinLTO) ==="
+BUILD_START=$(date +%s)
+make HOSTCC="$HOSTCC" LD="$COMMON_KERNEL_FOLDER/ld-wrapper" HOSTLD=ld.lld -j"$(nproc --all)" O="$OUT" KCFLAGS="$KCFLAGS" KCPPFLAGS="$KCPPFLAGS" Image 2>&1 | tee "$BASE/build.log"
+BUILD_END=$(date +%s)
+echo "=== BUILD COMPLETED IN $((BUILD_END - BUILD_START))s ==="
+ls -lh "$OUT/arch/arm64/boot/Image"
+file "$OUT/arch/arm64/boot/Image"
+strings "$OUT/arch/arm64/boot/Image" | grep -E 'Linux version 5\.10\.' | tail -n 3

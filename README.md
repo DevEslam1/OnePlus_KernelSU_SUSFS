@@ -1,12 +1,15 @@
 <div align="center">
 
-# 🔥 Wild Kernels for OnePlus (Oppo/Realme)
+# 🔥 WildCustom `5.10.236` — Realme GT 2 Pro (ColorOS 17 Edition)
 
-[![KernelSU-Next](https://img.shields.io/badge/KernelSU_Next-Supported-green)](https://kernelsu-next.github.io/webpage/)
-[![KernelSU](https://img.shields.io/badge/KernelSU-Supported-green)](https://kernelsu.org/)
-[![Wild KSU](https://img.shields.io/badge/Wild_KSU-Not%20Supported-cb2431)](https://github.com/WildKernels/Wild_KSU/)
-[![SUSFS](https://img.shields.io/badge/SUSFS-Integrated-orange?logo=gitlab)](https://gitlab.com/simonpunk/susfs4ksu)
-[![OnePlusOSS Tracking Status](https://img.shields.io/badge/OnePlusOSS--Tracker-active-green)](https://github.com/WildKernels/OnePlus_KernelSU_SUSFS/blob/status-page/README.md)
+[![KernelSU-Next](https://img.shields.io/badge/KernelSU_Next-v3.4.2-green)](https://github.com/KernelSU-Next/KernelSU-Next)
+[![SUSFS](https://img.shields.io/badge/SUSFS-v2.4.0-orange?logo=gitlab)](https://gitlab.com/simonpunk/susfs4ksu)
+[![BBRv3](https://img.shields.io/badge/TCP-BBRv3%20%2B%20FQ-blue)](https://github.com/google/bbr)
+[![SSG](https://img.shields.io/badge/I%2FO-Samsung%20SSG-blueviolet)](#)
+[![Device](https://img.shields.io/badge/Device-Realme%20GT%202%20Pro%20(ferrarri)-red)](#)
+
+**Forked from [`WildKernels/OnePlus_KernelSU_SUSFS`](https://github.com/WildKernels/OnePlus_KernelSU_SUSFS)**  
+**Maintainer:** [Dev_Eslam (`DevEslam1`)](https://github.com/DevEslam1)
 
 </div>
 
@@ -14,138 +17,94 @@
 
 ## ⚠️ Disclaimer
 
-Flashing this kernel will not void your warranty, but there is always a risk of bricking your device. Please make sure to:
-- 💾 Back up your data
-- 🧠 Understand the risks before proceeding
+Flashing a custom kernel carries an inherent risk. Please make sure to:
+- 💾 Back up your data and `boot` partition before flashing
+- 🧠 Verify your device (`RMX3301` / `RMX3300` / `RED8ACL1` / `ferrarri`) and kernel branch (`5.10`)
 
-- I am **not responsible** for bricked devices, damaged hardware, or any issues that arise from using this kernel.
-
-- **Please** do thorough research and fully understand the features added in this kernel before flashing it!
-
-- By flashing this kernel, **YOU** are choosing to make these modifications. If something goes wrong, **do not blame me**!
-
-<div align="center">
-  
-# **🚨 Proceed at your own risk!**
-
-</div>
+The maintainers and upstream developers are **not responsible** for bricked devices, damaged hardware, or data loss. **Proceed at your own risk!**
 
 ---
 
-## 🔧 Available Kernels
+## ✨ Features (ColorOS 17 / GT 2 Pro Tuned)
 
-<div align="center">
-
-| Kernel | Repository | Status |
-|--------|------------|--------|
-| 🏗️ **GKI** | [GKI_KernelSU_SUSFS](https://github.com/WildKernels/GKI_KernelSU_SUSFS) | ✅ Active |
-| 👑 **Sultan** | [Sultan_KernelSU_SUSFS](https://github.com/WildKernels/Sultan_KernelSU_SUSFS) | ✅ Active |
-| 📱 **OnePlus/Oppo/Realme** | [OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/OnePlus_KernelSU_SUSFS) | ✅ Active |
-| 📱 **Samsung** | [Samsung_KernelSU_SUSFS](https://github.com/WildKernels/Samsung_KernelSU_SUSFS) | ✅ Active |
-</div>
-
----
-
-## 🔗 Additional Resources
-
-- 🩹 [Kernel Patches](https://github.com/WildKernels/kernel_patches)
-- ⚡ [Kernel Flasher](https://github.com/fatalcoder524/KernelFlasher)
+- **Kernel Base:** `OnePlusOSS/android_kernel_common_oneplus_sm8450` (`oneplus/sm8450_b_16.0_oneplus_10_pro`, Linux `5.10.236`, ThinLTO Clang 12.0.6 `r416183c`)
+- **100% KMI Verified:** **20,062 / 20,062** `vmlinux.symvers` CRCs matched across all **377** `vendor_dlkm.img` `.ko` modules
+- **Root & Hiding:**
+  - **KernelSU-Next `v3.4.2`** (`KSU_VERSION=33355`, `CONFIG_KSU_KPROBES_HOOK=n`)
+  - **SUSFS `v2.4.0`** with `CONFIG_KSU_SUSFS_ENABLE_LOG=n` (zero dmesg ringbuffer spam; includes `#else` no-op fix for `SUSFS_LOGI_RL` / `SUSFS_LOGE_RL`)
+  - **Baseband-guard (`BBG`)** + **Landlock** preserved in `CONFIG_LSM`
+- **Performance, Battery & Networking:**
+  - **BBRv3 + FQ (`fq`)** compiled and enabled as **boot-time defaults** (`CONFIG_DEFAULT_TCP_CONG="bbr3"`, `CONFIG_DEFAULT_NET_SCH="fq"`), plus **CAKE / PIE / FQ_PIE**
+  - **Samsung SSG Multi-Queue I/O Scheduler (`ssg`)** + cgroup support backported from `SM-S908B` (`gt2pro_cos17/patches/ssg.patch`)
+  - **`CONFIG_HZ_100=y`** + **`CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y`** + **`CONFIG_PCIEASPM_DEFAULT=y`** for idle battery efficiency without wake-latency or signal penalties
+  - **Clean Wakelocks:** Removed the global 500 ms `/sys/power/wake_lock` timeout patch so genuine audio/download/sync wakelocks stay intact
+  - **ColorOS 17-Safe Vendor Module Debloat (`29` modules):** Blocks conflicting LKM `kernelsu`, `oplus_network*_tuning`, `oplus_security_guard*`, and QCOM CoreSight/STM debug overhead while keeping `oplus_vip_task`, `oplus_data_module`, `oplus_network_linkpower_module`, `oplus_score`, and `oplus_qr_scan`
+- **Additional Features:** `NTSync`, `Droidspaces` namespaces (`USER_NS`, `PID_NS`, `SYSVIPC`, `POSIX_MQUEUE`, `MACVLAN`), `TMPFS_XATTR` / `POSIX_ACL`, `IP6_NF_NAT` / `MASQUERADE` (visible in `/proc/config.gz`), `TTL`/`HL` target, `IP_SET`, and Unicode bypass fix
+- **Safe AnyKernel3 Guard:** `gt2pro_cos17/anykernel/anykernel.sh` enforces GT 2 Pro device check (`RED8ACL1`, `RMX3301`, `RMX3300`, `ferrarri`, `ferrari`) and `5.10` boot-slot check
 
 ---
 
-## 📱 Device Compatibility
+## 📦 Downloads & Checksums
 
-- Please verify the device compatibility before flashing here: [Compatibility_Info](https://github.com/WildKernels/OnePlus_KernelSU_SUSFS/blob/main/compatibility.md). 
+Download flashable builds from **[GitHub Releases](https://github.com/DevEslam1/OnePlus_KernelSU_SUSFS/releases)**:
 
----
-
-## 📱 OnePlusOSS Repositories Tracking
-
-- 📊 **Live Dashboard**: [OnePlus Repos Tracking & Changes](https://github.com/WildKernels/OnePlus_KernelSU_SUSFS/blob/status-page/README.md)
-- ⏱️ **Update Frequency**: Every 12 hours (Automated)
----
-
-## ✨ Features
-
-- 🔐 **KernelSU / KernelSU-Next**: A root solution for Android GKI devices that works in kernel mode and grants root permission to userspace applications directly in kernel space
-- 🔥 **WildKSU Manager Support**: Support for the Root Manager developed by our team with lots of customisations
-- 🥷 **SUSFS**: An addon root hiding kernel patches and userspace module for KernelSU
-- 🛡️ **BBG**: LSM-based Baseband Guard security to protect critical device partitions. abl/efisp can be added to whitelist for efisp exploit devices
-- 🛠️ **HMBIRD SCX**: Scheduler extensions for SM8735/SM8750/MT6991 devices
-- 🖧 **BBRv1**: Improved TCP congestion control
-- 🖧 **BBRv3**: Improved TCP congestion control
-- 🚦 **CAKE and PIE qdisc Support**: Better Net Schedulers
-- ✅ **LTO**: Link Time Optimisation enabled
-- ✅ **MGLO** - Machine Learning-Guided Optimization to generate better optimisated images
-- 🚀 **Optimisation patches**: Memory, I/O, CPU scheduler, network and other general tunings
-- 🌐 **TTL Target Support**: Network packet manipulation
-- 🧱 **IP Set & IPv6 NAT Support**: Advanced firewall capabilities and IPv6 NAT Support
-- ⚡️ **TMPFS XATTR / POSIX ACL**: Extended TMPFS support for meta modules and Mountify
-- </> **Unicode Bypass Fix**: Prevent path traversal and other detections using non-printable Unicode codepoints
-- 🖥️ **Droidspaces Support**: Support Portable Linux containers to run full Linux environments
-- 🔃 **NTSync**: Provide high-performance, low-latency synchronization primitives compatible with the Windows NT kernel API
-- 🔌 **Faster SDP charging**: Allow 900mA instead of 500mA for (SDP) USB data ports. (Host data port must support 900ma[USB 3.0 ports])
+| File | Size | SHA-256 |
+| --- | --- | --- |
+| `AK3_GT2Pro_COS17_5.10.236_WildCustom_KSUN_SuSFS.zip` | `19.72 MiB` (`20,682,426` bytes) | `c801cc591a568a123cb4f6d88c67210a47e05d8ed878675cf9136c84a8377c53` |
+| `boot_wild_custom.img` (192 MiB AVB-verified) | `192.00 MiB` (`201,326,592` bytes) | `0c07f4e06c184ac9d8d05cc77ab1a639fb34dde79881dc0b71d1823ee85f0121` |
 
 ---
 
 ## 📋 Installation Instructions
 
-For GKI installation, please follow the official guide:
+### Option A: AnyKernel3 (OrangeFox / TWRP / KernelFlasher)
+1. Boot into OrangeFox / TWRP (or use KernelFlasher).
+2. Flash `AK3_GT2Pro_COS17_5.10.236_WildCustom_KSUN_SuSFS.zip`.
+3. Reboot system.
 
-📖 **[KernelSU Installation Guide](https://kernelsu.org/guide/installation.html)**
-
-You can also find Installation instructions in the release notes.
-
----
-
-## 🌟 Special Thanks
-
-**These amazing people help make this project possible! ❤️**
-
-<div align="center">
-
-
-| 🔧 **Project** | 👨‍💻 **Developer** | 🔗 **Link** |
-|:---------------:|:----------------:|:-----------:|
-| **KernelSU** | tiann | [![GitHub](https://img.shields.io/badge/GitHub-tiann-blue?style=flat-square&logo=github)](https://github.com/tiann/KernelSU) |
-| **KernelSU-Next** | rifsxd | [![GitHub](https://img.shields.io/badge/GitHub-rifsxd-blue?style=flat-square&logo=github)](https://github.com/KernelSU-Next/KernelSU-Next) |
-| **Magic-KSU** | 5ec1cff | [![GitHub](https://img.shields.io/badge/GitHub-5ec1cff-blue?style=flat-square&logo=github)](https://github.com/5ec1cff/KernelSU) |
-| **SUSFS** | simonpunk | [![GitLab](https://img.shields.io/badge/GitLab-simonpunk-orange?style=flat-square&logo=gitlab)](https://gitlab.com/simonpunk/susfs4ksu.git) |
-| **SUSFS Module** | sidex15 | [![GitHub](https://img.shields.io/badge/GitHub-sidex15-blue?style=flat-square&logo=github)](https://github.com/sidex15) |
-| **Sultan Kernels** | kerneltoast | [![GitHub](https://img.shields.io/badge/GitHub-kerneltoast-blue?style=flat-square&logo=github)](https://github.com/kerneltoast) |
-| **Baseband Guard** | vc-teahouse | [![GitHub](https://img.shields.io/badge/GitHub-vc--teahouse-blue?style=flat-square&logo=github)](https://github.com/vc-teahouse/Baseband-guard.git) |
-| **Droidspaces** | ravindu644 | [![GitHub](https://img.shields.io/badge/GitHub-ravindu644-blue?style=flat-square&logo=github)](https://github.com/ravindu644/Droidspaces-OSS.git) |
-
-</div>
-
-*If you have contributed and are not listed here, please remind me!* 🙏
+### Option B: Fastboot (`boot.img`)
+```bash
+fastboot flash boot_a boot_wild_custom.img
+fastboot flash boot_b boot_wild_custom.img
+fastboot reboot
+```
 
 ---
 
-## 💬 Support
+## 🛠️ Build Scripts & Configuration
 
-If you encounter any issues or need help, feel free to:
-- 🐛 Open an issue in this repository
-- 💬 Reach out to me directly
-
----
-
-## 📱 Connect With Us
-
-<div align="center">
-  
-[![Telegram](https://img.shields.io/badge/Telegram-fatalcoder524-blue?logo=telegram)](https://t.me/anonymous_yolo)
-[![Telegram Group](https://img.shields.io/badge/Telegram-WildKernels-blue?logo=telegram)](https://t.me/WildKernelsTG)
-
-</div>
+All GT 2 Pro ColorOS 17 build scripts, patches, and verified config are included under [`gt2pro_cos17/`](gt2pro_cos17/):
+- [`gt2pro_cos17/apply_patches.sh`](gt2pro_cos17/apply_patches.sh) — applies KSUN `v3.4.2`, SUSFS `v2.4.0`, BBG, BBRv3, NTSync, Droidspaces, WildKernels optimization patches, and Samsung SSG
+- [`gt2pro_cos17/build_kernel.sh`](gt2pro_cos17/build_kernel.sh) — builds `Image` with Clang 12.0.6 + ThinLTO
+- [`gt2pro_cos17/configs/wild_custom.config`](gt2pro_cos17/configs/wild_custom.config) — exact verified `.config`
+- [`gt2pro_cos17/BUILD_REPORT.md`](gt2pro_cos17/BUILD_REPORT.md) — full config diff and `vendor_dlkm` KMI scan report
 
 ---
 
-## 💝 Donations
+## 🌟 Credits & Special Thanks
 
-Any and all donations are appreciated!
+Full credit to the original WildKernels team and every upstream developer whose work powers this kernel:
 
-PayPal: [paypal.me/fatalcoder524](https://paypal.me/fatalcoder524)
+| Project / Contribution | Developer | Link |
+|---|---|---|
+| **WildKernels / OnePlus_KernelSU_SUSFS** | WildKernels / fatalcoder524 (TheWildJames) | [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/OnePlus_KernelSU_SUSFS) |
+| **Kernel Patches** | WildKernels | [WildKernels/kernel_patches](https://github.com/WildKernels/kernel_patches) |
+| **OnePlusOSS SM8450 Kernel** | OnePlusOSS | [OnePlusOSS/android_kernel_common_oneplus_sm8450](https://github.com/OnePlusOSS/android_kernel_common_oneplus_sm8450) |
+| **KernelSU** | tiann | [tiann/KernelSU](https://github.com/tiann/KernelSU) |
+| **KernelSU-Next** | rifsxd | [KernelSU-Next/KernelSU-Next](https://github.com/KernelSU-Next/KernelSU-Next) |
+| **Magic-KSU** | 5ec1cff | [5ec1cff/KernelSU](https://github.com/5ec1cff/KernelSU) |
+| **SUSFS** | simonpunk | [simonpunk/susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) |
+| **SUSFS Module** | sidex15 | [sidex15](https://github.com/sidex15) |
+| **Sultan Kernels** | kerneltoast | [kerneltoast](https://github.com/kerneltoast) |
+| **Baseband Guard** | vc-teahouse | [vc-teahouse/Baseband-guard](https://github.com/vc-teahouse/Baseband-guard) |
+| **Droidspaces** | ravindu644 | [ravindu644/Droidspaces-OSS](https://github.com/ravindu644/Droidspaces-OSS) |
+| **Samsung SSG I/O Scheduler** | Samsung (`SM-S908B`) | Backported from `SM-S908B_12_Opensource` |
+| **AnyKernel3** | osm0sis / WildKernels | [WildKernels/AnyKernel3](https://github.com/WildKernels/AnyKernel3) |
+| **GT 2 Pro ColorOS 17 Port & Tuning** | Dev_Eslam (`DevEslam1`) | [DevEslam1](https://github.com/DevEslam1) |
 
-DM on Telegram for UPI donations!
+---
 
+## 💝 Donate
+
+- **Fork Maintainer (Dev_Eslam):** [paypal.me/smsmlord33](https://paypal.me/smsmlord33)
+- **Upstream WildKernels (fatalcoder524):** [paypal.me/fatalcoder524](https://paypal.me/fatalcoder524)
