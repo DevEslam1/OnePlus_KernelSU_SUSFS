@@ -60,7 +60,7 @@ chmod +x "$COMMON_KERNEL_FOLDER/ld-wrapper"
 
 export KBUILD_BUILD_USER="OnePlus"
 export KBUILD_BUILD_HOST="ubuntu-build"
-export KBUILD_BUILD_VERSION=1
+export KBUILD_BUILD_VERSION=2
 export KBUILD_BUILD_TIMESTAMP="$(date -u)"
 
 OUT="$COMMON_KERNEL_FOLDER/out"
@@ -70,7 +70,7 @@ echo "=== [1/3] Generating gki_defconfig ==="
 make HOSTCC="$HOSTCC" LD="$COMMON_KERNEL_FOLDER/ld-wrapper" HOSTLD=ld.lld O="$OUT" gki_defconfig
 
 # Localversion & ThinLTO matching port + WildKernels
-scripts/config --file "$OUT/.config" --set-str LOCALVERSION "-android12-WildCustom"
+scripts/config --file "$OUT/.config" --set-str LOCALVERSION "-android12-WildCustom-v2"
 scripts/config --file "$OUT/.config" -d LOCALVERSION_AUTO || true
 sed -i 's/scm_version="$(scm_version --short)"/scm_version=""/' scripts/setlocalversion
 
@@ -85,7 +85,7 @@ scripts/config --file "$OUT/.config" -e IP6_NF_NAT -e IP6_NF_TARGET_MASQUERADE
 scripts/config --file "$OUT/.config" -e MQ_IOSCHED_SSG -e MQ_IOSCHED_SSG_CGROUP
 scripts/config --file "$OUT/.config" -e WQ_POWER_EFFICIENT_DEFAULT
 scripts/config --file "$OUT/.config" -e HZ_100 -d HZ_250
-scripts/config --file "$OUT/.config" --set-str LSM "landlock,lockdown,yama,loadpin,safesetid,integrity,selinux,baseband_guard,smack,tomoyo,apparmor,bpf"
+scripts/config --file "$OUT/.config" --set-str LSM "lockdown,yama,loadpin,safesetid,integrity,selinux,baseband_guard,smack,tomoyo,apparmor,bpf"
 
 make HOSTCC="$HOSTCC" LD="$COMMON_KERNEL_FOLDER/ld-wrapper" HOSTLD=ld.lld O="$OUT" olddefconfig
 

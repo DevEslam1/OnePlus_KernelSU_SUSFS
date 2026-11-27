@@ -100,31 +100,23 @@ python3 "$COMPAT_PY" --stage 2 --root "$COMMON_KERNEL_FOLDER" --kmi "android12-5
 
 cat >> "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig" <<EOF
 CONFIG_KSU_SUSFS=y
-CONFIG_KSU_SUSFS_HAS_MAGIC_MOUNT=y
 CONFIG_KSU_SUSFS_SUS_PATH=y
 CONFIG_KSU_SUSFS_SUS_MOUNT=y
-CONFIG_KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT=y
-CONFIG_KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT=y
 CONFIG_KSU_SUSFS_SUS_KSTAT=y
-CONFIG_KSU_SUSFS_SUS_OVERLAYFS=n
-CONFIG_KSU_SUSFS_TRY_UMOUNT=y
-CONFIG_KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT=y
 CONFIG_KSU_SUSFS_SPOOF_UNAME=y
-CONFIG_KSU_SUSFS_ENABLE_LOG=n
+# CONFIG_KSU_SUSFS_ENABLE_LOG is not set
 CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y
 CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y
 CONFIG_KSU_SUSFS_OPEN_REDIRECT=y
 CONFIG_KSU_SUSFS_SUS_MAP=y
-CONFIG_KSU_SUSFS_SUS_SU=n
+CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y
 EOF
 
-echo "=== [4/11] Add Baseband-guard (BBG) + preserve landlock in LSM ==="
+echo "=== [4/11] Add Baseband-guard (BBG) ==="
 cd "$KERNEL_PLATFORM_FOLDER"
 wget -qO- https://github.com/vc-teahouse/Baseband-guard/raw/main/setup.sh | bash -s main
 echo "CONFIG_BBG=y" >> "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig"
 sed -i '/^config LSM$/,/^help$/{ /^[[:space:]]*default/ { /baseband_guard/! s/selinux/selinux,baseband_guard/ } }' "$COMMON_KERNEL_FOLDER/security/Kconfig"
-# Preserve landlock in CONFIG_LSM default as well
-sed -i '/^config LSM$/,/^help$/{ /^[[:space:]]*default/ { /landlock/! s/"lockdown/"landlock,lockdown/ } }' "$COMMON_KERNEL_FOLDER/security/Kconfig"
 
 echo "=== [5/11] Apply Other Patches (ptrace, module_overlay) ==="
 cd "$COMMON_KERNEL_FOLDER"
@@ -155,7 +147,6 @@ for p in \
   avoid_extra_s2idle_wake_attempts.patch \
   disable_cache_hot_buddy.patch \
   f2fs_enlarge_min_fsync_blocks.patch \
-  increase_ext4_default_commit_age.patch \
   increase_sk_mem_packets.patch \
   reduce_pci_pme_wakeups.patch \
   silence_irq_cpu_logspam.patch \
@@ -264,7 +255,7 @@ CONFIG_MQ_IOSCHED_SSG_CGROUP=y
 CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y
 CONFIG_HZ_100=y
 # CONFIG_HZ_250 is not set
-CONFIG_LSM="landlock,lockdown,yama,loadpin,safesetid,integrity,selinux,baseband_guard,smack,tomoyo,apparmor,bpf"
+CONFIG_LSM="lockdown,yama,loadpin,safesetid,integrity,selinux,baseband_guard,smack,tomoyo,apparmor,bpf"
 CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y
 CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE_O3=n
 CONFIG_OPTIMIZE_INLINING=y

@@ -4,7 +4,7 @@
 ### AnyKernel setup
 # global properties
 properties() { '
-kernel.string=WildCustom 5.10.236 (KSUN + SuSFS + BBRv3 + SSG) for Realme GT 2 Pro
+kernel.string=WildCustom v2 5.10.236 (KSUN + SuSFS + BBRv3 + SSG) for Realme GT 2 Pro
 do.devicecheck=1
 do.modules=0
 do.systemless=0
