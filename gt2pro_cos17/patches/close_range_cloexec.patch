@@ -1,17 +1,8 @@
---- a/include/uapi/linux/close_range.h
-+++ b/include/uapi/linux/close_range.h
-@@ -5,6 +5,8 @@
- /* Unshare the file descriptor table before closing file descriptors. */
- #define CLOSE_RANGE_UNSHARE	(1U << 1)
- 
-+/* Set the FD_CLOEXEC bit instead of closing the file descriptor. */
-+#define CLOSE_RANGE_CLOEXEC	(1U << 2)
- 
- #endif /* _UAPI_LINUX_CLOSE_RANGE_H */
- 
+diff --git a/fs/file.c b/fs/file.c
+index 6c52be2ed..222481184 100644
 --- a/fs/file.c
 +++ b/fs/file.c
-@@ -703,6 +703,20 @@
+@@ -703,6 +703,20 @@ int __close_fd(struct files_struct *files, unsigned fd)
  }
  EXPORT_SYMBOL(__close_fd); /* for ksys_close() */
  
@@ -32,7 +23,7 @@
  /**
   * __close_range() - Close all file descriptors in a given range.
   *
-@@ -718,7 +732,7 @@
+@@ -718,7 +732,7 @@ int __close_range(unsigned fd, unsigned max_fd, unsigned int flags)
  	struct task_struct *me = current;
  	struct files_struct *cur_fds = me->files, *fds = NULL;
  
@@ -41,7 +32,7 @@
  		return -EINVAL;
  
  	if (fd > max_fd)
-@@ -740,7 +754,7 @@
+@@ -740,7 +754,7 @@ int __close_range(unsigned fd, unsigned max_fd, unsigned int flags)
  		 * we're closing everything so only copy all file descriptors
  		 * beneath the lowest file descriptor.
  		 */
@@ -50,34 +41,45 @@
  			max_unshare_fds = fd;
  
  		ret = unshare_fd(CLONE_FILES, max_unshare_fds, &fds);
-@@ -755,16 +769,20 @@
+@@ -755,16 +769,20 @@ int __close_range(unsigned fd, unsigned max_fd, unsigned int flags)
  			swap(cur_fds, fds);
  	}
  
 -	max_fd = min(max_fd, cur_max);
 -	while (fd <= max_fd) {
 -		struct file *file;
--
--		file = pick_file(cur_fds, fd++);
--		if (!file)
--			continue;
--
--		filp_close(file, cur_fds);
--		cond_resched();
 +	if (flags & CLOSE_RANGE_CLOEXEC) {
 +		__range_cloexec(cur_fds, fd, max_fd);
 +	} else {
 +		max_fd = min(max_fd, cur_max);
 +		while (fd <= max_fd) {
 +			struct file *file;
-+
+ 
+-		file = pick_file(cur_fds, fd++);
+-		if (!file)
+-			continue;
 +			file = pick_file(cur_fds, fd++);
 +			if (!file)
 +				continue;
-+
+ 
+-		filp_close(file, cur_fds);
+-		cond_resched();
 +			filp_close(file, cur_fds);
 +			cond_resched();
 +		}
  	}
  
  	if (fds) {
+diff --git a/include/uapi/linux/close_range.h b/include/uapi/linux/close_range.h
+index 6928a9fde..2d8042815 100644
+--- a/include/uapi/linux/close_range.h
++++ b/include/uapi/linux/close_range.h
+@@ -5,5 +5,8 @@
+ /* Unshare the file descriptor table before closing file descriptors. */
+ #define CLOSE_RANGE_UNSHARE	(1U << 1)
+ 
++/* Set the FD_CLOEXEC bit instead of closing the file descriptor. */
++#define CLOSE_RANGE_CLOEXEC	(1U << 2)
++
+ #endif /* _UAPI_LINUX_CLOSE_RANGE_H */
+ 

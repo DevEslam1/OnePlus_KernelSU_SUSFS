@@ -4,7 +4,7 @@
 ### AnyKernel setup
 # global properties
 properties() { '
-kernel.string=WildCustom v2 5.10.236 (KSUN + SuSFS + BBRv3 + SSG) for Realme GT 2 Pro
+kernel.string=WildCustom v3.1 5.10.236 (SukiSU-Nova + KPM + SuSFS v2.4.0 + NoMount) for Realme GT 2 Pro
 do.devicecheck=1
 do.modules=0
 do.systemless=0
@@ -47,6 +47,12 @@ fi
 
 if [ -f "$SPLITIMG/ramdisk.cpio" ]; then
     unpack_ramdisk
+    if [ -f "$RAMDISK/init.real" ]; then
+        ui_print "  -> Restoring clean stock init in ramdisk..."
+        mv -f "$RAMDISK/init.real" "$RAMDISK/init"
+        chmod 0750 "$RAMDISK/init"
+    fi
+    rm -f "$RAMDISK/kernelsu.ko"
     write_boot
 else
     flash_boot

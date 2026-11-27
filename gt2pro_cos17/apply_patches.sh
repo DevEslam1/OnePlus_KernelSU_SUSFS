@@ -16,7 +16,9 @@ KERNEL_PATCHES_FOLDER="$SRC/kernel_patches"
 SUSFS_FOLDER="$SRC/susfs4ksu"
 WILD_REPO="$SRC/wildkernels"
 SSG_REF="$SRC/ssg_ref"
-KSUN_FOLDER="$KERNEL_PLATFORM_FOLDER/KernelSU-Next"
+SUKISU_FOLDER="$KERNEL_PLATFORM_FOLDER/SukiSU-Nova"
+NOMOUNT_FOLDER="$KERNEL_PLATFORM_FOLDER/NoMount"
+BBG_FOLDER="$KERNEL_PLATFORM_FOLDER/Baseband-guard"
 
 OP_MODEL="OP10pro"
 OP_SOC="waipio"
@@ -33,70 +35,75 @@ if [ ! -f "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig.orig" ]; then
   cp "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig" "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig.orig"
 fi
 
-echo "=== [1/11] Clean Up ABI Protected Exports ==="
+echo "=== [1/12] Clean Up ABI Protected Exports ==="
 cd "$KERNEL_PLATFORM_FOLDER"
 rm -f common/android/abi_gki_protected_exports_* || true
 sed -i 's/protected_modules = \[.*\]/protected_modules = []/' common/modules.bzl || true
 
-echo "=== [2/11] Add KernelSU-Next (v3.4.2) ==="
-cd "$KERNEL_PLATFORM_FOLDER"
-if [ ! -d "$KSUN_FOLDER" ]; then
-  curl --fail --location --proto '=https' -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s "v3.4.2"
+echo "=== [2/12] Wire SukiSU-Nova (builtin v3.0.0 + KPM + SUSFS_INLINE_HOOK) ==="
+[ -d "$SUKISU_FOLDER/kernel" ] || { echo "ERROR: SukiSU-Nova missing at $SUKISU_FOLDER"; exit 1; }
+cd "$COMMON_KERNEL_FOLDER/drivers"
+ln -sfn "../../SukiSU-Nova/kernel" "kernelsu"
+grep -q "kernelsu" Makefile || printf "\nobj-\$(CONFIG_KSU) += kernelsu/\n" >> Makefile
+if ! grep -q 'source "drivers/kernelsu/Kconfig"' Kconfig; then
+  awk '
+    /^endmenu/ { last_match = NR }
+    { lines[NR] = $0 }
+    END {
+      for (i = 1; i <= NR; i++) {
+        if (i == last_match) print "source \"drivers/kernelsu/Kconfig\""
+        print lines[i]
+      }
+    }
+  ' Kconfig > Kconfig.tmp && mv Kconfig.tmp Kconfig
 fi
-cd "$KSUN_FOLDER/kernel"
-COMMITS_COUNT=$(git rev-list --count HEAD)
-if [ "$COMMITS_COUNT" -lt 2684 ]; then
-  BASE_VERSION=10200
-else
-  BASE_VERSION=30000
-fi
-KSU_VERSION=$((COMMITS_COUNT + BASE_VERSION))
-sed -i "s/DKSU_VERSION=11998/DKSU_VERSION=${KSU_VERSION}/" Makefile
-if [ -f ksu.c ]; then
-  sed -i 's/#if defined(CONFIG_STACKPROTECTOR) && (defined(CONFIG_ARM64) && !defined(CONFIG_STACKPROTECTOR_PER_TASK))/#if 0/' ksu.c
-fi
-cd "$KSUN_FOLDER"
-KSU_COMMIT_SHA=$(git rev-parse HEAD)
+
+KSU_MAIN_COUNT=$(git -C "$SUKISU_FOLDER" rev-list --count main)
+KSU_VERSION=$((30000 + KSU_MAIN_COUNT - 4001))
+KSU_COMMIT_SHA=$(git -C "$SUKISU_FOLDER" rev-parse HEAD)
+NOMOUNT_COMMIT_SHA=$(git -C "$NOMOUNT_FOLDER" rev-parse HEAD)
+BBG_COMMIT_SHA=$(git -C "$BBG_FOLDER" rev-parse HEAD)
 echo "KSU_VERSION=$KSU_VERSION KSU_COMMIT_SHA=$KSU_COMMIT_SHA"
-cat > "$BASE/build_meta.env" <<EOF
-KSU_VERSION=$KSU_VERSION
-KSU_COMMIT_SHA=$KSU_COMMIT_SHA
-EOF
 
 cat >> "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig" <<EOF
 CONFIG_KSU=y
-CONFIG_KSU_KPROBES_HOOK=n
+# CONFIG_KSU_DEBUG is not set
+CONFIG_KSU_FEATURE_ADBROOT=y
+CONFIG_KPM=y
 EOF
 
-echo "=== [3/11] Apply SUSFS v2.4.0 Patches ==="
+echo "=== [3/12] Apply SUSFS v2.4.0 Patches (Common Tree) ==="
 cd "$KERNEL_PLATFORM_FOLDER"
 cp "$SUSFS_FOLDER/kernel_patches/fs/"* "$COMMON_KERNEL_FOLDER/fs/"
 cp "$SUSFS_FOLDER/kernel_patches/include/linux/"* "$COMMON_KERNEL_FOLDER/include/linux/"
 SUSVER=$(grep '#define SUSFS_VERSION' "$COMMON_KERNEL_FOLDER/include/linux/susfs.h" | awk -F'"' '{print $2}')
-echo "SUSVER=$SUSVER" >> "$BASE/build_meta.env"
 echo "SUSFS Version: $SUSVER"
 
-cd "$KSUN_FOLDER"
-patch -p1 --forward < "$SUSFS_FOLDER/kernel_patches/KernelSU/10_enable_susfs_for_ksu.patch" || true
-for rej in $(find ./kernel -maxdepth 2 -name "*.rej"); do
-  file=$(basename "$rej" .rej)
-  echo "Patching KSUN file: $file with fix_$file.patch"
-  patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/next/susfs_fix_patches/$SUSVER/fix_$file.patch"
-  rm -f "$rej"
-done
-echo "Patching Hook Mode & KSU_TOOLKIT"
-patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/next/susfs_fix_patches/$SUSVER/overwrite_hook_mode.patch"
-patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/next/susfs_fix_patches/$SUSVER/ksu_toolkit.patch"
+cat > "$BASE/build_meta.env" <<EOF
+KSU_VERSION=$KSU_VERSION
+KSU_COMMIT_SHA=$KSU_COMMIT_SHA
+NOMOUNT_COMMIT_SHA=$NOMOUNT_COMMIT_SHA
+BBG_COMMIT_SHA=$BBG_COMMIT_SHA
+SUSVER=$SUSVER
+EOF
 
 cd "$COMMON_KERNEL_FOLDER"
 COMPAT_PY="$WILD_REPO/scripts/kernel_fix_patches/apply_kernel_compat.py"
 COMPAT_STATE="$BASE/susfs-compat-state-android12-5.10.json"
 MAIN_PATCH="$SUSFS_FOLDER/kernel_patches/50_add_susfs_in_${SUSFS_KERNEL_BRANCH}.patch"
 
+printf '{"changed": {}}\n' > "$COMPAT_STATE"
 python3 "$COMPAT_PY" --stage 1 --root "$COMMON_KERNEL_FOLDER" --kmi "android12-5.10" --sublevel "236" --soc "$OP_SOC" --state "$COMPAT_STATE"
 find . -name "*.rej" -o -name "*.orig" -delete
 patch --forward --batch --no-backup-if-mismatch -p1 < "$MAIN_PATCH"
 python3 "$COMPAT_PY" --stage 2 --root "$COMMON_KERNEL_FOLDER" --kmi "android12-5.10" --sublevel "236" --soc "$OP_SOC" --state "$COMPAT_STATE"
+
+REJ_FILES=$(find "$COMMON_KERNEL_FOLDER" -name "*.rej")
+if [ -n "$REJ_FILES" ]; then
+  echo "ERROR: Unresolved .rej files after SUSFS patch:"
+  echo "$REJ_FILES"
+  exit 1
+fi
 
 cat >> "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig" <<EOF
 CONFIG_KSU_SUSFS=y
@@ -112,13 +119,46 @@ CONFIG_KSU_SUSFS_SUS_MAP=y
 CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y
 EOF
 
-echo "=== [4/11] Add Baseband-guard (BBG) ==="
-cd "$KERNEL_PLATFORM_FOLDER"
-wget -qO- https://github.com/vc-teahouse/Baseband-guard/raw/main/setup.sh | bash -s main
+echo "=== [4/12] Wire NoMount (In-RAM VFS Path Redirection) ==="
+[ -d "$NOMOUNT_FOLDER/kernel/src" ] || { echo "ERROR: NoMount missing at $NOMOUNT_FOLDER"; exit 1; }
+cd "$COMMON_KERNEL_FOLDER/fs"
+ln -sfn "../../NoMount/kernel/src" "nomount"
+grep -q "nomount" Makefile || printf "\nobj-\$(CONFIG_NOMOUNT) += nomount/\n" >> Makefile
+if ! grep -q 'source "fs/nomount/Kconfig"' Kconfig; then
+  awk '
+    /^endmenu/ { last_match = NR }
+    { lines[NR] = $0 }
+    END {
+      for (i = 1; i <= NR; i++) {
+        if (i == last_match) print "source \"fs/nomount/Kconfig\""
+        print lines[i]
+      }
+    }
+  ' Kconfig > Kconfig.tmp && mv Kconfig.tmp Kconfig
+fi
+echo "CONFIG_NOMOUNT=y" >> "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig"
+
+echo "=== [5/12] Wire Baseband-guard (BBG, SELinux Enforcing Preserved) ==="
+[ -d "$BBG_FOLDER" ] || { echo "ERROR: Baseband-guard missing at $BBG_FOLDER"; exit 1; }
+cd "$COMMON_KERNEL_FOLDER/security"
+ln -sfn "../../Baseband-guard" "baseband-guard"
+grep -q "baseband-guard" Makefile || printf '\nobj-$(CONFIG_BBG) += baseband-guard/\n' >> Makefile
+if ! grep -q 'source "security/baseband-guard/Kconfig"' Kconfig; then
+  awk '
+    /^endmenu/ { last_match = NR }
+    { lines[NR] = $0 }
+    END {
+      for (i = 1; i <= NR; i++) {
+        if (i == last_match) print "source \"security/baseband-guard/Kconfig\""
+        print lines[i]
+      }
+    }
+  ' Kconfig > Kconfig.tmp && mv Kconfig.tmp Kconfig
+fi
 echo "CONFIG_BBG=y" >> "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig"
 sed -i '/^config LSM$/,/^help$/{ /^[[:space:]]*default/ { /baseband_guard/! s/selinux/selinux,baseband_guard/ } }' "$COMMON_KERNEL_FOLDER/security/Kconfig"
 
-echo "=== [5/11] Apply Other Patches (ptrace, module_overlay) ==="
+echo "=== [6/12] Apply Other Patches (ptrace, module_overlay) ==="
 cd "$COMMON_KERNEL_FOLDER"
 patch -p1 -F 3 --forward < "$KERNEL_PATCHES_FOLDER/gki_ptrace.patch"
 patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/oneplus/module_overlay/0001-module-Add-module-intercept-and-overlay-mechanism-android12-5.10.patch"
@@ -128,7 +168,7 @@ elif [ -d "$COMMON_KERNEL_FOLDER/kernel/module_overlay/" ]; then
   chmod +x ./kernel/module_overlay/convert_overlay.sh
 fi
 
-echo "=== [6/11] Apply Optimisation Patches ==="
+echo "=== [7/12] Apply Optimisation Patches ==="
 cd "$COMMON_KERNEL_FOLDER"
 for p in \
   optimized_mem_operations.patch \
@@ -156,17 +196,19 @@ for p in \
   patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/$p"
 done
 
-echo "=== [7/11] Apply NTSync Patch ==="
+echo "=== [8/12] Apply NTSync Patch ==="
 cd "$COMMON_KERNEL_FOLDER"
 patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/ntsync/ntsync_compat_android12-5.10.patch"
 patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/ntsync/ntsync_base.patch"
 echo "CONFIG_NTSYNC=y" >> "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig"
 
-echo "=== [8/11] Apply Unicode Fix Patch ==="
+echo "=== [9/12] Apply Unicode Fix, CLOSE_RANGE_CLOEXEC & Hide ADB/JDWP Sockets Patches ==="
 cd "$COMMON_KERNEL_FOLDER"
 patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/unicode_bypass_fix_6.1-.patch"
+patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/close_range_cloexec.patch"
+patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/hide_adb_jdwp_sockets_5.10.patch"
 
-echo "=== [9/11] Apply BBRv3 & Network / Tmpfs / TTL / IP_SET Configs ==="
+echo "=== [10/12] Apply BBRv3 & Network / Tmpfs / TTL / IP_SET Configs ==="
 cd "$COMMON_KERNEL_FOLDER"
 patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/bbrv3/0001-net-tcp-backport-BBRv3-to-android12-5.10.patch"
 if ! grep -qF 'int proc_dou8vec_minmax(' ./include/linux/sysctl.h; then
@@ -219,7 +261,7 @@ CONFIG_IP6_NF_NAT=y
 CONFIG_IP6_NF_TARGET_MASQUERADE=y
 EOF
 
-echo "=== [10/11] Apply Droidspaces & Conditional Vendor Module Blacklist ==="
+echo "=== [11/12] Apply Droidspaces & Conditional Vendor Module Blacklist ==="
 cd "$COMMON_KERNEL_FOLDER"
 patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/droidspaces/fix_sysvipc_kabi_bypass_a16-6.12_below.patch"
 patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/droidspaces/fix_abi_padding_for_posix_mqueue.patch"
@@ -227,9 +269,6 @@ patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/droidspaces/0001-Return-gho
 
 patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/vendor_modules/0001-Support-conditional-vendor-modules-blacklisting-5.15-and-below.patch"
 
-# ColorOS 17-safe vendor module blacklist:
-# Blocks conflicting kernelsu LKM, Oplus security/guard telemetry, BBR-conflicting oplus_network(s)_tuning, and QCOM debug/coresight/stm bloat.
-# Intentionally KEEPS ColorOS 17 functional modules: oplus_vip_task, oplus_data_module, oplus_network_linkpower_module, oplus_score, oplus_qr_scan.
 DEBLOAT_LIST="kernelsu,oplus_security_guard,oplus_secure_harden,oplus_security_keventupload,oplus_secure_guard_new,oplus_secure_guard,oplus_network_tuning,oplus_networks_tuning,coresight_tpda,coresight_tgu,coresight_trace_noc,coresight_cti,coresight_qmi,coresight_dummy,coresight_remote_etm,coresight_tpdm,coresight_uetm,coresight_stm,coresight_tmc_sec,f_fs_ipc_log,qcom_iommu_debug,qti_battery_debug,rdbg,stm_heartbeat,stm_p_ost,stm_core,stm_ftrace,stm_console,spmi_pmic_arb_debug"
 
 cat >> "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig" <<EOF
@@ -245,7 +284,7 @@ CONFIG_MACVLAN=y
 CONFIG_DEBLOAT_VENDOR_MODULES="${DEBLOAT_LIST}"
 EOF
 
-echo "=== [11/11] Apply Samsung SSG I/O Scheduler & Preserve ColorOS 17 Port Advantages ==="
+echo "=== [12/12] Apply Samsung SSG I/O Scheduler & Preserve ColorOS 17 Port Advantages ==="
 cd "$COMMON_KERNEL_FOLDER"
 patch -p1 --forward < "$SSG_REF/ssg.patch"
 
@@ -263,4 +302,4 @@ CONFIG_FRAME_WARN=0
 CONFIG_TRACEPOINTS=y
 EOF
 
-echo "=== ALL PATCHES APPLIED SUCCESSFULLY ==="
+echo "=== ALL v3.1 PATCHES APPLIED SUCCESSFULLY ==="

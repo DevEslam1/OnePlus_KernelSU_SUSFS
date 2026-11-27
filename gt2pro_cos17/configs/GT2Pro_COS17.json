@@ -10,8 +10,16 @@
   "os_version": "A17_ColorOS",
   "lto": "thin",
   "c_compiler": "kernel_platform/prebuilts-master/clang/host/linux-x86/clang-r416183c/bin",
+  "root_solution": "sukisu-nova-builtin",
+  "ksu_version": 30007,
+  "kpm": true,
+  "kpimg_version": "0.14.0",
+  "nomount": true,
   "susfs": true,
+  "susfs_version": "v2.4.0",
   "susfs_log": false,
+  "hide_adb_jdwp_sockets": true,
+  "close_range_cloexec": true,
   "opt": true,
   "ds": true,
   "bbg": true,
@@ -26,6 +34,6 @@
   "unicode": true,
   "ntsync": true,
   "blacklist_modules": "kernelsu,oplus_security_guard,oplus_secure_harden,oplus_security_keventupload,oplus_secure_guard_new,oplus_secure_guard,oplus_network_tuning,oplus_networks_tuning,coresight_tpda,coresight_tgu,coresight_trace_noc,coresight_cti,coresight_qmi,coresight_dummy,coresight_remote_etm,coresight_tpdm,coresight_uetm,coresight_stm,coresight_tmc_sec,f_fs_ipc_log,qcom_iommu_debug,qti_battery_debug,rdbg,stm_heartbeat,stm_p_ost,stm_core,stm_ftrace,stm_console,spmi_pmic_arb_debug",
-  "uname": "WildCustom-v2",
-  "battery_uname": "WildCustom-v2-Battery"
+  "uname": "WildCustom-v3.1",
+  "battery_uname": "WildCustom-v3.1-Battery"
 }
