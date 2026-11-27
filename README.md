@@ -68,37 +68,17 @@ Download flashable builds from **[GitHub Releases](https://github.com/DevEslam1/
 | Edition | File | Size | SHA-256 |
 | --- | --- | --- | --- |
 | **Standard v2** | `AK3_GT2Pro_COS17_5.10.236_WildCustom_v2_KSUN_SuSFS.zip` | `19.72 MiB` (`20,682,339` bytes) | `4792901135d496762f93ee8093764e42f23ff70f37b5c9aef201aebb2624323f` |
-| **Standard v2** | `boot_wild_custom_v2.img.zip` *(extracts 192 MiB AVB-verified `boot_wild_custom_v2.img`)* | `17.94 MiB` (`18,807,816` bytes) | `064d79f9e54673e8a6e3762ba462cc8a8f29ba04fa3e78b1277e650c1317faa5` |
 | **Battery Saver v2** | `AK3_GT2Pro_COS17_5.10.236_WildCustom_v2_Battery_KSUN_SuSFS.zip` | `19.72 MiB` (`20,677,773` bytes) | `9f232da4e24e1170157044d24ed0187a5e7d3e0ac088fa0ac7c010b0daebee58` |
-| **Battery Saver v2** | `boot_wild_custom_v2_battery.img.zip` *(extracts 192 MiB AVB-verified `boot_wild_custom_v2_battery.img`)* | `17.94 MiB` (`18,806,915` bytes) | `21f1f10c1147987d2474af8fe54c56e00e11a7e5fcbf635758f62b20b8068505` |
-
-> Extracted 192 MiB (`201,326,592` bytes) AVB-verified `boot.img` SHA-256 checksums:
-> - `boot_wild_custom_v2.img`: `5105ad0008fb51870238c7602e828d8655a00e91259ef87fbde28f78dcd48a02`
-> - `boot_wild_custom_v2_battery.img`: `3bfdf3077ba897437108fcca116edd243f0885741f45b8fc151b81ea98d7acf3`
 
 ---
 
-## 📋 Installation Instructions
+## 📋 Installation Instructions (AnyKernel3)
 
-### Option A: AnyKernel3 (OrangeFox / TWRP / KernelFlasher)
 1. Boot into OrangeFox / TWRP (or use KernelFlasher).
-2. Flash either `AK3_GT2Pro_COS17_5.10.236_WildCustom_v2_KSUN_SuSFS.zip` (Standard) or `AK3_GT2Pro_COS17_5.10.236_WildCustom_v2_Battery_KSUN_SuSFS.zip` (Battery Saver).
+2. Flash either:
+   - `AK3_GT2Pro_COS17_5.10.236_WildCustom_v2_KSUN_SuSFS.zip` (**Standard v2**)
+   - `AK3_GT2Pro_COS17_5.10.236_WildCustom_v2_Battery_KSUN_SuSFS.zip` (**Battery Saver v2**)
 3. Reboot system.
-
-### Option B: Fastboot (`boot.img`)
-```bash
-# Standard v2:
-unzip boot_wild_custom_v2.img.zip
-fastboot flash boot_a boot_wild_custom_v2.img
-fastboot flash boot_b boot_wild_custom_v2.img
-
-# Or Battery Saver v2:
-unzip boot_wild_custom_v2_battery.img.zip
-fastboot flash boot_a boot_wild_custom_v2_battery.img
-fastboot flash boot_b boot_wild_custom_v2_battery.img
-
-fastboot reboot
-```
 
 ---
 
