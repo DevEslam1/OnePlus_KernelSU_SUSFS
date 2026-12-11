@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec "/run/media/eslam/linux/rom/kernels/wild-510/src/kernel_platform/prebuilts-master/clang/host/linux-x86/clang-r416183c/bin/ld.lld" "$@" --thinlto-jobs=12
