@@ -1,150 +1,108 @@
-# How do I submit patches to Android Common Kernels
+<div align="center">
 
-1. BEST: Make all of your changes to upstream Linux. If appropriate, backport to the stable releases.
-   These patches will be merged automatically in the corresponding common kernels. If the patch is already
-   in upstream Linux, post a backport of the patch that conforms to the patch requirements below.
-   - Do not send patches upstream that contain only symbol exports. To be considered for upstream Linux,
-additions of `EXPORT_SYMBOL_GPL()` require an in-tree modular driver that uses the symbol -- so include
-the new driver or changes to an existing driver in the same patchset as the export.
-   - When sending patches upstream, the commit message must contain a clear case for why the patch
-is needed and beneficial to the community. Enabling out-of-tree drivers or functionality is not
-not a persuasive case.
+# 🔥 WildCustom `v3.3` `5.10.236` — Realme GT 2 Pro (ColorOS 17 Edition)
 
-2. LESS GOOD: Develop your patches out-of-tree (from an upstream Linux point-of-view). Unless these are
-   fixing an Android-specific bug, these are very unlikely to be accepted unless they have been
-   coordinated with kernel-team@android.com. If you want to proceed, post a patch that conforms to the
-   patch requirements below.
+[![SukiSU-Nova](https://img.shields.io/badge/SukiSU__Nova-v3.0.0_(30007)-green)](https://github.com/SukiSU-Nova/SukiSU-Nova)
+[![KPM](https://img.shields.io/badge/KPM-v0.14.0_(0xe00)-brightgreen)](https://github.com/SukiSU-Nova/SukiSU_KernelPatch_patch)
+[![SUSFS](https://img.shields.io/badge/SUSFS-v2.4.0-orange?logo=gitlab)](https://gitlab.com/simonpunk/susfs4ksu)
+[![NoMount](https://img.shields.io/badge/NoMount-v2.3.1_(Built--in)-teal)](https://github.com/maxsteeel/nomount)
+[![BBRv3](https://img.shields.io/badge/TCP-BBRv3%20%2B%20FQ-blue)](https://github.com/google/bbr)
+[![SSG](https://img.shields.io/badge/I%2FO-Samsung%20SSG-blueviolet)](#)
+[![Device](https://img.shields.io/badge/Device-Realme%20GT%202%20Pro%20(ferrarri)-red)](#)
 
-# Common Kernel patch requirements
+**Kernel:** `5.10.236-android12-WildCustom-v3.3-HZ250` · **Base:** QCOM `android12-5.10` common (SM8450 / waipio), HZ=250
+**Maintainer:** [Dev_Eslam (`DevEslam1`)](https://github.com/DevEslam1)
+**Release:** [`v5.10.236-WildCustom-v3.3-GT2Pro-COS17`](https://github.com/DevEslam1/OnePlus_KernelSU_SUSFS/releases/tag/v5.10.236-WildCustom-v3.3-GT2Pro-COS17)
 
-- All patches must conform to the Linux kernel coding standards and pass `script/checkpatch.pl`
-- Patches shall not break gki_defconfig or allmodconfig builds for arm, arm64, x86, x86_64 architectures
-(see  https://source.android.com/setup/build/building-kernels)
-- If the patch is not merged from an upstream branch, the subject must be tagged with the type of patch:
-`UPSTREAM:`, `BACKPORT:`, `FROMGIT:`, `FROMLIST:`, or `ANDROID:`.
-- All patches must have a `Change-Id:` tag (see https://gerrit-review.googlesource.com/Documentation/user-changeid.html)
-- If an Android bug has been assigned, there must be a `Bug:` tag.
-- All patches must have a `Signed-off-by:` tag by the author and the submitter
+</div>
 
-Additional requirements are listed below based on patch type
+---
 
-## Requirements for backports from mainline Linux: `UPSTREAM:`, `BACKPORT:`
+## ⚠️ Disclaimer
 
-- If the patch is a cherry-pick from Linux mainline with no changes at all
-    - tag the patch subject with `UPSTREAM:`.
-    - add upstream commit information with a `(cherry picked from commit ...)` line
-    - Example:
-        - if the upstream commit message is
-```
-        important patch from upstream
+Flashing a custom kernel carries an inherent risk. Please make sure to:
+- 💾 Back up your data and `boot` partition before flashing
+- 🧠 Verify your device (`RMX3301` / `RMX3300` / `RED8ACL1` / `ferrarri`) and kernel branch (`5.10`)
 
-        This is the detailed description of the important patch
+The maintainers and upstream developers are **not responsible** for bricked devices, damaged hardware, or data loss. **Proceed at your own risk!**
 
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-```
->- then Joe Smith would upload the patch for the common kernel as
-```
-        UPSTREAM: important patch from upstream
+---
 
-        This is the detailed description of the important patch
+## ✨ What's New in `v3.3`
 
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
+v3.3 is the consolidation of the BP1–BP10 backport program on top of WildCustom v3.2
+(435 commits). The previous v3.3-LTS / v3.3B experiment line was removed; this is now
+the single supported 5.10 line for GT2 Pro ColorOS 17. Inherited v3.x stack: SukiSU-Nova
++ KPM + SUSFS v2.4.0 + NoMount, CLOSE_RANGE_CLOEXEC preservation, hidden ADB/JDWP sockets.
 
-        Bug: 135791357
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        (cherry picked from commit c31e73121f4c1ec41143423ac6ce3ce6dafdcec1)
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
-```
+### 🛡️ Security backports from stable 5.10.237–5.10.276
+Selective, KMI-verified backports of the security-relevant stable fixes (462-commit relevant
+set, P0/P1 batches): binder UAFs, f2fs/ext4/erofs fixes, net/packet & netfilter races,
+xfrm/cpufreq/cpuset fixes, CAN raw refcounts, USB gadget UAFs, Bluetooth locking/race fixes,
+ALSA PCM drain UAF, audit/proc/fork locking fixes, perf UAF, posix-clock context series.
 
-- If the patch requires any changes from the upstream version, tag the patch with `BACKPORT:`
-instead of `UPSTREAM:`.
-    - use the same tags as `UPSTREAM:`
-    - add comments about the changes under the `(cherry picked from commit ...)` line
-    - Example:
-```
-        BACKPORT: important patch from upstream
+### 🌐 IPv6 multicast series
+Complete upstream mcast rework (timer→delayed-work, RCU conversions, MLD workqueues,
+`mc_lock` rework). Struct changes in `if_inet6.h` are hidden from genksyms via
+`__GENKSYMS__` guards (KABI bypass) so vendor module CRCs stay identical to stock.
 
-        This is the detailed description of the important patch
+### ⚙️ Behavior changes vs v3.2
+- **Vendor module debloat removed** — `CONFIG_DEBLOAT_VENDOR_MODULES=""`; all vendor_dlkm
+  modules load at boot (no more `Failed to load module ... Operation not permitted` spam).
+- **Balanced governor by default** — bootloader `cpufreq.default_governor=performance` is
+  ignored in favor of the config default (**schedutil**); per-policy sysfs switching still works.
+- **`oplus_locking_strategy` futex warning silenced** — the `android_vh_alter_futex_plist_add`
+  call site is disabled (vendor handler read rq clocks without updating them).
+- **KSM enabled** (`CONFIG_KSM=y`) — runtime opt-in: `echo 1 > /sys/kernel/mm/ksm/run`.
+- **cpufreq `scaling_min_freq_limit`** clamped to `[cpuinfo.min_freq, cpuinfo.max_freq]`.
+- **AVB `security_patch` bumped to 2026-12-01.**
 
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
+### ✅ Verification
+- Clean build, in-tree clang r416183c (ThinLTO), 0 errors.
+- **KMI:** 14711 exported symbols, 377 vendor modules checked, **20062/20062 CRCs matched, 0 mismatches**.
+- Boot image AVB 2.0 (`SHA256_RSA4096`) verified with `avbtool verify_image`.
+- Device-tested lineage (BP3–BP8 booted/used on RMX3301; suspend + fingerprint verified).
+  The v3.3 binary is BP10 code with only the version string changed — **test-boot with
+  `fastboot boot` before permanent flash.**
 
-        Bug: 135791357
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        (cherry picked from commit c31e73121f4c1ec41143423ac6ce3ce6dafdcec1)
-        [joe: Resolved minor conflict in drivers/foo/bar.c ]
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
-```
+---
 
-## Requirements for other backports: `FROMGIT:`, `FROMLIST:`,
+## 📥 Downloads
 
-- If the patch has been merged into an upstream maintainer tree, but has not yet
-been merged into Linux mainline
-    - tag the patch subject with `FROMGIT:`
-    - add info on where the patch came from as `(cherry picked from commit <sha1> <repo> <branch>)`. This
-must be a stable maintainer branch (not rebased, so don't use `linux-next` for example).
-    - if changes were required, use `BACKPORT: FROMGIT:`
-    - Example:
-        - if the commit message in the maintainer tree is
-```
-        important patch from upstream
+| File | SHA-256 |
+|---|---|
+| `boot_wild_custom_v3.3_hz250.img` | `fbe0dff026c070ba087c4024f7032d7b648833ef6de667fd910afd5c54f25f98` |
+| `AK3_GT2Pro_COS17_WildCustom_v3.3_HZ250_KPM.zip` | `2f816bdc7e5a3c870da11f3612df1c599d0054cf377a7aa62abfedcd9c7c53c2` |
+| `Image_v3.3` | `a49aa0ddfa0be8850ee07ed7a8adf9107758a2a0d9adf9436e2bf31ec9df6beb` |
 
-        This is the detailed description of the important patch
+## 🔧 Install / Rollback
 
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-```
->- then Joe Smith would upload the patch for the common kernel as
-```
-        FROMGIT: important patch from upstream
+- **Test boot (recommended):** `fastboot boot boot_wild_custom_v3.3_hz250.img`
+- **Permanent:** `fastboot flash boot boot_wild_custom_v3.3_hz250.img`
+  or flash the AK3 zip from recovery.
+- **Rollback:** reflash the previous boot image (`boot_wild_custom_v3.2bp8_hz250.img` or stock).
 
-        This is the detailed description of the important patch
+## 🛠️ Build
 
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
+This tree is the QCOM `android12-5.10` common kernel (waipio) with
+`LOCALVERSION=-android12-WildCustom-v3.3-HZ250` (HZ=250, ThinLTO).
 
-        Bug: 135791357
-        (cherry picked from commit 878a2fd9de10b03d11d2f622250285c7e63deace
-         https://git.kernel.org/pub/scm/linux/kernel/git/foo/bar.git test-branch)
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
+```bash
+make O=out ARCH=arm64 gki_defconfig
+make O=out ARCH=arm64 -j$(nproc)
 ```
 
+Notes:
+- Use the in-tree clang r416183c toolchain (`prebuilts-master/clang/.../clang-r416183c`).
+- A clean build is required for the embedded ikconfig/banner to match your `LOCALVERSION`.
+- KPM patching: `kptools-linux -p -i Image -k kpimg -S "" -o Image_kpm` (expect `patched=true`, `version=0xe00`).
+- Fast charging needs the original VOOC charger **and its original cable**; a generic cable caps negotiation at 5V/1.5A regardless of kernel.
 
-- If the patch has been submitted to LKML, but not accepted into any maintainer tree
-    - tag the patch subject with `FROMLIST:`
-    - add a `Link:` tag with a link to the submittal on lore.kernel.org
-    - add a `Bug:` tag with the Android bug (required for patches not accepted into
-a maintainer tree)
-    - if changes were required, use `BACKPORT: FROMLIST:`
-    - Example:
-```
-        FROMLIST: important patch from upstream
+## 📌 Known deferred items (documented, not regressions)
+- `bt_accept_get` iterator series, `nf_conncount` rework, `vsock` locking contract,
+  `netlink` BE types, `xhci` `run_graceperiod` (breaks premade module CRCs — reverted).
+- P2 header batch (~50) intentionally selective: applied only where a series above needs it.
 
-        This is the detailed description of the important patch
-
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-
-        Bug: 135791357
-        Link: https://lore.kernel.org/lkml/20190619171517.GA17557@someone.com/
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
-```
-
-## Requirements for Android-specific patches: `ANDROID:`
-
-- If the patch is fixing a bug to Android-specific code
-    - tag the patch subject with `ANDROID:`
-    - add a `Fixes:` tag that cites the patch with the bug
-    - Example:
-```
-        ANDROID: fix android-specific bug in foobar.c
-
-        This is the detailed description of the important fix
-
-        Fixes: 1234abcd2468 ("foobar: add cool feature")
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
-```
-
-- If the patch is a new feature
-    - tag the patch subject with `ANDROID:`
-    - add a `Bug:` tag with the Android bug (required for android-specific features)
-
+## 🙏 Credits
+OnePlusOSS / QCOM Android common kernel, Linux stable, SukiSU-Nova, KernelPatch (KPM),
+SUSFS (simonpunk), NoMount (maxsteeel), NoMount/BBRv3/SSG upstream contributors.
