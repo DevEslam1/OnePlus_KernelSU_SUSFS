@@ -26,7 +26,7 @@ bool intercept_module_load(struct load_info *info, const char *name)
     const struct overlay_file *ov;
     void *decompressed_data = NULL;
     size_t decompressed_size;
-    ZSTD_DCtx *dctx = NULL;
+    zstd_dctx *dctx = NULL;
     void *workspace = NULL;
     size_t workspace_size;
 
@@ -39,14 +39,14 @@ bool intercept_module_load(struct load_info *info, const char *name)
     info->hdr = NULL;
 
     /* Initialize zstd decompression context */
-    workspace_size = ZSTD_DCtxWorkspaceBound();
+    workspace_size = zstd_dctx_workspace_bound();
     workspace = vzalloc(workspace_size);
     if (!workspace) {
         pr_err("module_overlay: Failed to allocate workspace for %s\n", name);
         return false;
     }
 
-    dctx = ZSTD_initDCtx(workspace, workspace_size);
+    dctx = zstd_init_dctx(workspace, workspace_size);
     if (!dctx) {
         pr_err("module_overlay: Failed to initialize dctx for %s\n", name);
         vfree(workspace);
@@ -62,8 +62,8 @@ bool intercept_module_load(struct load_info *info, const char *name)
     }
 
     /* 解压缩数据 */
-    decompressed_size = ZSTD_decompressDCtx(dctx, decompressed_data, ov->orig_size, ov->data, ov->len);
-    if (ZSTD_isError(decompressed_size)) {
+    decompressed_size = zstd_decompress_dctx(dctx, decompressed_data, ov->orig_size, ov->data, ov->len);
+    if (zstd_is_error(decompressed_size)) {
         pr_err("module_overlay: zstd decompress failed for %s: %zu\n", name, decompressed_size);
         vfree(decompressed_data);
         vfree(workspace);
