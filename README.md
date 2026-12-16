@@ -32,8 +32,7 @@ The maintainers and upstream developers are **not responsible** for bricked devi
 
 v3.3 is the consolidation of the BP1–BP10 backport program on top of WildCustom v3.2
 (435 commits). The previous v3.3-LTS / v3.3B experiment line was removed; this is now
-the single supported 5.10 line for GT2 Pro ColorOS 17. Inherited v3.x stack: SukiSU-Nova
-+ KPM + SUSFS v2.4.0 + NoMount, CLOSE_RANGE_CLOEXEC preservation, hidden ADB/JDWP sockets.
+the single supported 5.10 line for GT2 Pro ColorOS 17. Inherited v3.x stack: SukiSU-Nova + KPM + SUSFS v2.4.0 + NoMount + Baseband Guard (`CONFIG_BBG=y`), `CONFIG_NTSYNC=y`, CLOSE_RANGE_CLOEXEC preservation, hidden ADB/JDWP sockets.
 
 ### 🛡️ Security backports from stable 5.10.237–5.10.276
 Selective, KMI-verified backports of the security-relevant stable fixes (462-commit relevant
@@ -54,6 +53,7 @@ Complete upstream mcast rework (timer→delayed-work, RCU conversions, MLD workq
 - **`oplus_locking_strategy` futex warning silenced** — the `android_vh_alter_futex_plist_add`
   call site is disabled (vendor handler read rq clocks without updating them).
 - **KSM enabled** (`CONFIG_KSM=y`) — runtime opt-in: `echo 1 > /sys/kernel/mm/ksm/run`.
+- **`CONFIG_MODULE_FORCE_LOAD=y`** added to `arch/arm64/configs/gki_defconfig` (post-v3.3 release commit) to tolerate minor vermagic/CRC drift on future rebuilds.
 - **cpufreq `scaling_min_freq_limit`** clamped to `[cpuinfo.min_freq, cpuinfo.max_freq]`.
 - **AVB `security_patch` bumped to 2026-12-01.**
 
